@@ -33,7 +33,12 @@ export async function sendChatMessage(request: ChatRequest): Promise<ChatRespons
       throw new Error(message);
     }
 
-    const body: unknown = await response.json();
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw new Error("Backend returned invalid JSON.");
+    }
     if (typeof body !== "object" || body === null || !("reply" in body) || typeof body.reply !== "string" || !("mode" in body) || body.mode !== "local") {
       throw new Error("Backend returned an invalid chat response.");
     }

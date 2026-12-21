@@ -19,7 +19,9 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed",
             isUser
               ? "rounded-br-md bg-[#2f4a43] text-[#eef4f2] ring-1 ring-[#5f8f80]/30"
-              : "rounded-bl-md border border-[#53616D] bg-[#384653]/95 text-[#F4F7FA]",
+              : message.kind === "error"
+                ? "rounded-bl-md border border-[#8c5555] bg-[#472c30]/95 text-[#ffe8e8]"
+                : "rounded-bl-md border border-[#53616D] bg-[#384653]/95 text-[#F4F7FA]",
           ].join(" ")}
         >
           {message.content}
