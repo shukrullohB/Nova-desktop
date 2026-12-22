@@ -9,3 +9,17 @@ export interface ChatMessage {
   createdAt: number;
   kind?: "placeholder" | "local" | "error";
 }
+
+export interface ConversationContextMessage {
+  role: MessageRole;
+  content: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  messages: ChatMessage[];
+  context: ConversationContextMessage[];
+}

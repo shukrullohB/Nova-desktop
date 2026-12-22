@@ -30,6 +30,14 @@ body {
   box-sizing: border-box;
 }
 
+.nova-window-surface {
+  background-color: rgba(20, 21, 24, var(--nova-background-opacity, 0.8));
+}
+
+.nova-transparency-slider {
+  accent-color: #7fb3a2;
+}
+
 ::selection {
   background: rgba(127, 179, 162, 0.28);
   color: #f2f2f0;

@@ -1,4 +1,5 @@
-﻿import { TitleBar } from "@/components/window/TitleBar";
+﻿import { useState, type CSSProperties } from "react";
+import { TitleBar } from "@/components/window/TitleBar";
 import { MessageList } from "@/components/chat/MessageList";
 import { Composer } from "@/components/chat/Composer";
 import { useAssistantChat } from "@/hooks/useAssistantChat";
@@ -16,12 +17,30 @@ const resizeZones: Array<{ direction: ResizeDirection; className: string }> = [
 ];
 
 export function App() {
-  const { messages, status, activeProvider, sendMessage } = useAssistantChat();
+  const [backgroundTransparency, setBackgroundTransparency] = useState(20);
+  const {
+    conversations, activeConversation, activeConversationId, messages, status, isSending, activeProvider,
+    createNewConversation, selectConversation, clearConversation, deleteConversation, sendMessage,
+  } = useAssistantChat();
 
   return (
     <div className="relative h-full w-full bg-transparent p-2">
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-window bg-nova-bg/80 backdrop-blur-md">
-        <TitleBar status={status} />
+      <div
+        className="nova-window-surface flex h-full w-full flex-col overflow-hidden rounded-window backdrop-blur-md"
+        style={{ "--nova-background-opacity": 1 - backgroundTransparency / 100 } as CSSProperties}
+      >
+        <TitleBar
+          status={status}
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          isSending={isSending}
+          backgroundTransparency={backgroundTransparency}
+          onBackgroundTransparencyChange={setBackgroundTransparency}
+          onNewConversation={createNewConversation}
+          onSelectConversation={selectConversation}
+          onClearConversation={clearConversation}
+          onDeleteConversation={deleteConversation}
+        />
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-nova-border/40 px-4 py-2">
             <p className="text-[11px] leading-relaxed text-nova-dim">
@@ -29,7 +48,7 @@ export function App() {
             </p>
           </div>
           <MessageList messages={messages} />
-          <Composer onSend={sendMessage} disabled={status === "thinking"} provider={activeProvider} />
+          <Composer key={activeConversation?.id} onSend={sendMessage} disabled={isSending} provider={activeProvider} />
         </div>
       </div>
       {resizeZones.map(({ direction, className }) => (
