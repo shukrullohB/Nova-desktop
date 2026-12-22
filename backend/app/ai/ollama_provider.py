@@ -1,9 +1,11 @@
 import asyncio
 import json
+from collections.abc import Sequence
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from app.ai.errors import ProviderError
+from app.ai.provider import ConversationMessage
 
 
 class OllamaProvider:
@@ -12,13 +14,13 @@ class OllamaProvider:
         self._model = model
         self._timeout_seconds = timeout_seconds
 
-    async def generate(self, message: str) -> str:
-        return await asyncio.to_thread(self._generate_sync, message)
+    async def generate(self, messages: Sequence[ConversationMessage]) -> str:
+        return await asyncio.to_thread(self._generate_sync, messages)
 
-    def _generate_sync(self, message: str) -> str:
+    def _generate_sync(self, messages: Sequence[ConversationMessage]) -> str:
         request_body = {
             "model": self._model,
-            "messages": [{"role": "user", "content": message}],
+            "messages": [{"role": entry.role, "content": entry.content} for entry in messages],
             "stream": False,
             "options": {"num_ctx": 4096},
             "keep_alive": "5m",

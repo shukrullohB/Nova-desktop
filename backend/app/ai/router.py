@@ -1,10 +1,11 @@
 import os
+from collections.abc import Sequence
 from urllib.parse import urlsplit
 
 from app.ai.errors import ProviderConfigurationError
 from app.ai.mock_provider import MockProvider
 from app.ai.ollama_provider import OllamaProvider
-from app.ai.provider import AIProvider
+from app.ai.provider import AIProvider, ConversationMessage
 
 
 class AIRouter:
@@ -12,8 +13,8 @@ class AIRouter:
         self._provider = provider
         self.provider_name = provider_name
 
-    async def generate(self, message: str) -> str:
-        return await self._provider.generate(message)
+    async def generate(self, messages: Sequence[ConversationMessage]) -> str:
+        return await self._provider.generate(messages)
 
 
 def create_ai_router(provider_name: str | None = None) -> AIRouter:

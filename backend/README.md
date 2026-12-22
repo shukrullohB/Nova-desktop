@@ -46,3 +46,9 @@ backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --hos
 The Ollama settings default to those values. To switch back to mock mode, stop
 the backend and start it with `NOVA_AI_PROVIDER` set to `mock` (or remove that
 environment variable).
+
+Conversation context is kept only in the running NOVA frontend session. The
+backend retains at most the newest 8 previous messages and 6000 total history
+characters per request. Each history entry is limited to 4000 characters;
+older complete messages are dropped first. Context is not persisted after the
+application closes.

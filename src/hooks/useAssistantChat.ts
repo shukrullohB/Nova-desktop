@@ -12,11 +12,13 @@ export function useAssistantChat() {
   const [status, setStatus] = useState<AssistantStatus>("idle");
   const [activeProvider, setActiveProvider] = useState<"mock" | "ollama">("mock");
   const sendingRef = useRef(false);
+  const conversationRef = useRef<Array<{ role: "user" | "assistant"; content: string }>>([]);
 
   const sendMessage = useCallback(async (rawText: string) => {
     const text = rawText.trim();
     if (!text || sendingRef.current) return;
     sendingRef.current = true;
+    const historySnapshot = conversationRef.current.map((entry) => ({ ...entry }));
 
     setMessages((previous) => [
       ...previous,
@@ -25,8 +27,13 @@ export function useAssistantChat() {
     setStatus("thinking");
 
     try {
-      const response = await sendChatMessage({ message: text });
+      const response = await sendChatMessage({ message: text, history: historySnapshot });
       setActiveProvider(response.provider);
+      conversationRef.current = [
+        ...historySnapshot,
+        { role: "user", content: text },
+        { role: "assistant", content: response.reply },
+      ];
       const assistantMessage: ChatMessage = {
         id: createId(), role: "assistant", content: response.reply, createdAt: Date.now(), kind: "local",
       };
