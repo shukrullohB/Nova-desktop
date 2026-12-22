@@ -2,6 +2,7 @@
 
 interface ComposerProps {
   disabled?: boolean;
+  provider: "mock" | "ollama";
   onSend: (text: string) => void;
 }
 
@@ -19,7 +20,7 @@ function SendIcon() {
   );
 }
 
-export function Composer({ disabled = false, onSend }: ComposerProps) {
+export function Composer({ disabled = false, provider, onSend }: ComposerProps) {
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -88,7 +89,7 @@ export function Composer({ disabled = false, onSend }: ComposerProps) {
         </button>
       </div>
       <div className="mt-2 flex items-center justify-between px-1 text-[10px] text-nova-dim">
-        <span>{disabled ? "Sending to NOVA…" : "Backend local mode · No AI connected"}</span>
+        <span>{disabled ? "Sending to NOVA…" : provider === "ollama" ? "Local AI · Ollama" : "Local mode · No AI connected"}</span>
         <span className="hidden sm:inline">Enter to send · Shift+Enter for new line</span>
         <span className="sm:hidden">Enter to send</span>
       </div>

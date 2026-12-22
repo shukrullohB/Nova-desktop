@@ -5,6 +5,7 @@ export interface ChatRequest {
 export interface ChatResponse {
   reply: string;
   mode: "local";
+  provider: "mock" | "ollama";
 }
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
@@ -39,10 +40,15 @@ export async function sendChatMessage(request: ChatRequest): Promise<ChatRespons
     } catch {
       throw new Error("Backend returned invalid JSON.");
     }
-    if (typeof body !== "object" || body === null || !("reply" in body) || typeof body.reply !== "string" || !("mode" in body) || body.mode !== "local") {
+    if (
+      typeof body !== "object" || body === null ||
+      !("reply" in body) || typeof body.reply !== "string" ||
+      !("mode" in body) || body.mode !== "local" ||
+      !("provider" in body) || (body.provider !== "mock" && body.provider !== "ollama")
+    ) {
       throw new Error("Backend returned an invalid chat response.");
     }
-    return { reply: body.reply, mode: body.mode };
+    return { reply: body.reply, mode: body.mode, provider: body.provider };
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("The backend request timed out. Check that NOVA's backend is running.");

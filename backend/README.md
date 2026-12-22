@@ -20,3 +20,29 @@ Check `GET http://127.0.0.1:8000/health`. It returns:
 ```
 
 Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+
+## AI provider
+
+The backend uses the deterministic Mock Provider by default and requires no AI
+runtime or API key:
+
+```powershell
+$env:NOVA_AI_PROVIDER = "mock"
+backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+To use a local Ollama installation, start Ollama separately and ensure the
+`qwen3:1.7b` model is already available. NOVA does not download models. Then
+start the backend with:
+
+```powershell
+$env:NOVA_AI_PROVIDER = "ollama"
+$env:NOVA_OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+$env:NOVA_OLLAMA_MODEL = "qwen3:1.7b"
+$env:NOVA_OLLAMA_TIMEOUT_SECONDS = "120"
+backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+The Ollama settings default to those values. To switch back to mock mode, stop
+the backend and start it with `NOVA_AI_PROVIDER` set to `mock` (or remove that
+environment variable).

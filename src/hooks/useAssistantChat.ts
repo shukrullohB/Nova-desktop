@@ -10,6 +10,7 @@ function createId(): string {
 export function useAssistantChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<AssistantStatus>("idle");
+  const [activeProvider, setActiveProvider] = useState<"mock" | "ollama">("mock");
   const sendingRef = useRef(false);
 
   const sendMessage = useCallback(async (rawText: string) => {
@@ -25,6 +26,7 @@ export function useAssistantChat() {
 
     try {
       const response = await sendChatMessage({ message: text });
+      setActiveProvider(response.provider);
       const assistantMessage: ChatMessage = {
         id: createId(), role: "assistant", content: response.reply, createdAt: Date.now(), kind: "local",
       };
@@ -44,5 +46,5 @@ export function useAssistantChat() {
     }
   }, []);
 
-  return { messages, status, sendMessage };
+  return { messages, status, activeProvider, sendMessage };
 }

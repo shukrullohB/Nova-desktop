@@ -16,7 +16,7 @@ const resizeZones: Array<{ direction: ResizeDirection; className: string }> = [
 ];
 
 export function App() {
-  const { messages, status, sendMessage } = useAssistantChat();
+  const { messages, status, activeProvider, sendMessage } = useAssistantChat();
 
   return (
     <div className="relative h-full w-full bg-transparent p-2">
@@ -29,7 +29,7 @@ export function App() {
             </p>
           </div>
           <MessageList messages={messages} />
-          <Composer onSend={sendMessage} disabled={status === "thinking"} />
+          <Composer onSend={sendMessage} disabled={status === "thinking"} provider={activeProvider} />
         </div>
       </div>
       {resizeZones.map(({ direction, className }) => (

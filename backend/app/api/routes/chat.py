@@ -1,13 +1,17 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
+from app.ai.errors import ProviderError
+from app.ai.router import create_ai_router
 from app.schemas.chat import ChatRequest, ChatResponse
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
+ai_router = create_ai_router()
 
 
 @router.post("", response_model=ChatResponse)
-def chat(request: ChatRequest) -> ChatResponse:
-    return ChatResponse(
-        reply="Local mode: I received your message. AI is not connected yet.",
-        mode="local",
-    )
+async def chat(request: ChatRequest) -> ChatResponse:
+    try:
+        reply = await ai_router.generate(request.message)
+    except ProviderError as error:
+        raise HTTPException(status_code=503, detail="The configured AI provider is temporarily unavailable.") from error
+    return ChatResponse(reply=reply, mode="local", provider=ai_router.provider_name)

@@ -1,0 +1,106 @@
+import asyncio
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from app.ai.errors import ProviderError
+from app.ai.ollama_provider import OllamaProvider
+
+
+class OllamaHandler(BaseHTTPRequestHandler):
+    response_status = 200
+    response_body: bytes = b"{}"
+    captured_request: dict[str, object] | None = None
+    captured_path: str | None = None
+    delay_seconds = 0.0
+
+    def do_POST(self) -> None:
+        import time
+
+        length = int(self.headers["Content-Length"])
+        type(self).captured_request = json.loads(self.rfile.read(length))
+        type(self).captured_path = self.path
+        if self.delay_seconds:
+            time.sleep(self.delay_seconds)
+        self.send_response(self.response_status)
+        self.end_headers()
+        try:
+            self.wfile.write(self.response_body)
+        except OSError:
+            # The timeout test deliberately closes the client before this write.
+            pass
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+class OllamaProviderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), OllamaHandler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base_url = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join()
+
+    def setUp(self) -> None:
+        OllamaHandler.response_status = 200
+        OllamaHandler.response_body = json.dumps({"message": {"content": "Generated locally."}}).encode()
+        OllamaHandler.captured_request = None
+        OllamaHandler.captured_path = None
+        OllamaHandler.delay_seconds = 0
+
+    def provider(self, timeout: float = 1) -> OllamaProvider:
+        return OllamaProvider(self.base_url, "qwen3:1.7b", timeout)
+
+    def test_request_and_response_contract(self) -> None:
+        result = asyncio.run(self.provider().generate("Hello NOVA"))
+        self.assertEqual(result, "Generated locally.")
+        self.assertEqual(OllamaHandler.captured_path, "/api/chat")
+        self.assertEqual(OllamaHandler.captured_request, {
+            "model": "qwen3:1.7b",
+            "messages": [{"role": "user", "content": "Hello NOVA"}],
+            "stream": False,
+            "options": {"num_ctx": 4096},
+            "keep_alive": "5m",
+        })
+
+    def test_empty_and_malformed_responses_fail(self) -> None:
+        OllamaHandler.response_body = b'{"message":{"content":"  "}}'
+        with self.assertRaisesRegex(ProviderError, "empty or invalid"):
+            asyncio.run(self.provider().generate("hello"))
+        OllamaHandler.response_body = b"not-json"
+        with self.assertRaisesRegex(ProviderError, "invalid response"):
+            asyncio.run(self.provider().generate("hello"))
+
+    def test_missing_model_is_reported_safely(self) -> None:
+        OllamaHandler.response_status = 404
+        OllamaHandler.response_body = b'{"error":"model \'qwen3:1.7b\' not found"}'
+        with self.assertRaisesRegex(ProviderError, "model was not found"):
+            asyncio.run(self.provider().generate("hello"))
+
+    def test_other_http_errors_are_reported_safely(self) -> None:
+        OllamaHandler.response_status = 500
+        OllamaHandler.response_body = b'{"error":"internal details"}'
+        with self.assertRaisesRegex(ProviderError, "service returned an error") as raised:
+            asyncio.run(self.provider().generate("hello"))
+        self.assertNotIn("internal details", str(raised.exception))
+
+    def test_timeout_is_reported(self) -> None:
+        OllamaHandler.delay_seconds = 0.2
+        with self.assertRaisesRegex(ProviderError, "timed out"):
+            asyncio.run(self.provider(0.05).generate("hello"))
+
+    def test_connection_failure_is_reported(self) -> None:
+        port = 1
+        with self.assertRaisesRegex(ProviderError, "service is unavailable"):
+            asyncio.run(OllamaProvider(f"http://127.0.0.1:{port}", "qwen3:1.7b", 3).generate("hello"))
+
+
+if __name__ == "__main__":
+    unittest.main()
