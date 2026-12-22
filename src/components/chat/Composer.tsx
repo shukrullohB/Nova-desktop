@@ -1,8 +1,8 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 interface ComposerProps {
   disabled?: boolean;
-  provider: "mock" | "ollama";
+  providerStatus: string;
   onSend: (text: string) => void;
 }
 
@@ -20,7 +20,7 @@ function SendIcon() {
   );
 }
 
-export function Composer({ disabled = false, provider, onSend }: ComposerProps) {
+export function Composer({ disabled = false, providerStatus, onSend }: ComposerProps) {
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -56,7 +56,7 @@ export function Composer({ disabled = false, provider, onSend }: ComposerProps) 
   const canSend = value.trim().length > 0 && !disabled;
 
   return (
-    <div className="shrink-0 border-t border-nova-border/70 px-4 pb-3 pt-3">
+    <div className="shrink-0 border-t border-nova-border/70 bg-[#141518]/85 px-4 pb-3 pt-3">
       <div className="flex items-end gap-2 rounded-xl border border-nova-border/80 bg-nova-surface2/70 px-3 py-2 focus-within:border-nova-accent/40 focus-within:ring-1 focus-within:ring-nova-accent/20">
         <textarea
           ref={textareaRef}
@@ -89,8 +89,8 @@ export function Composer({ disabled = false, provider, onSend }: ComposerProps) 
         </button>
       </div>
       <div className="mt-2 flex items-center justify-between px-1 text-[10px] text-nova-dim">
-        <span>{disabled ? "Sending to NOVA…" : provider === "ollama" ? "Local AI · Ollama" : "Local mode · No AI connected"}</span>
-        <span className="hidden sm:inline">Enter to send · Shift+Enter for new line</span>
+        <span>{disabled ? "Sending to NOVA\u2026" : providerStatus}</span>
+        <span className="hidden sm:inline">Enter to send \u00b7 Shift+Enter for new line</span>
         <span className="sm:hidden">Enter to send</span>
       </div>
     </div>

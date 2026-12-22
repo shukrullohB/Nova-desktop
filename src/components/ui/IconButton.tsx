@@ -1,13 +1,14 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 interface IconButtonProps {
   label: string;
   onClick: () => void;
   children: ReactNode;
   variant?: "default" | "danger";
+  ariaExpanded?: boolean;
 }
 
-export function IconButton({ label, onClick, children, variant = "default" }: IconButtonProps) {
+export function IconButton({ label, onClick, children, variant = "default", ariaExpanded }: IconButtonProps) {
   const hover =
     variant === "danger"
       ? "hover:bg-[#a34b4b]/80 hover:text-white"
@@ -17,6 +18,7 @@ export function IconButton({ label, onClick, children, variant = "default" }: Ic
     <button
       type="button"
       aria-label={label}
+      aria-expanded={ariaExpanded}
       title={label}
       onClick={onClick}
       onMouseDown={(e) => e.stopPropagation()}

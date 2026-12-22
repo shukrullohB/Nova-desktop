@@ -1,28 +1,44 @@
-import asyncio
+﻿import asyncio
 import json
+import re
 from collections.abc import Sequence
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from app.ai.errors import ProviderError
 from app.ai.provider import ConversationMessage
+from app.ai.system_prompt import build_ollama_messages
 
 
 class OllamaProvider:
-    def __init__(self, base_url: str, model: str, timeout_seconds: float) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        timeout_seconds: float,
+        temperature: float | None = None,
+        max_output_tokens: int | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._model = model
         self._timeout_seconds = timeout_seconds
+        self._temperature = temperature
+        self._max_output_tokens = max_output_tokens
 
     async def generate(self, messages: Sequence[ConversationMessage]) -> str:
         return await asyncio.to_thread(self._generate_sync, messages)
 
     def _generate_sync(self, messages: Sequence[ConversationMessage]) -> str:
+        options: dict[str, int | float] = {"num_ctx": 4096}
+        if self._temperature is not None:
+            options["temperature"] = self._temperature
+        if self._max_output_tokens is not None:
+            options["num_predict"] = self._max_output_tokens
         request_body = {
             "model": self._model,
-            "messages": [{"role": entry.role, "content": entry.content} for entry in messages],
+            "messages": build_ollama_messages(messages),
             "stream": False,
-            "options": {"num_ctx": 4096},
+            "options": options,
             "keep_alive": "5m",
         }
         request = Request(
@@ -56,4 +72,4 @@ class OllamaProvider:
         content = message_data.get("content") if isinstance(message_data, dict) else None
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("Local AI service returned an empty or invalid response.")
-        return content.strip()
+        return re.sub(r"НОВА", "NOVA", content.strip(), flags=re.IGNORECASE)

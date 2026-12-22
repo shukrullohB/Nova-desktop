@@ -19,14 +19,15 @@ const resizeZones: Array<{ direction: ResizeDirection; className: string }> = [
 export function App() {
   const [backgroundTransparency, setBackgroundTransparency] = useState(20);
   const {
-    conversations, activeConversation, activeConversationId, messages, status, isSending, activeProvider,
+    conversations, activeConversation, activeConversationId, messages, status, isSending, providerStatus,
+    aiSettings, aiSettingsLoading, aiSettingsSaving, aiSettingsError, loadAISettings, applyAISettings,
     createNewConversation, selectConversation, clearConversation, deleteConversation, sendMessage,
   } = useAssistantChat();
 
   return (
     <div className="relative h-full w-full bg-transparent p-2">
       <div
-        className="nova-window-surface flex h-full w-full flex-col overflow-hidden rounded-window backdrop-blur-md"
+        className="nova-window-surface flex h-full w-full flex-col overflow-hidden rounded-window backdrop-blur-lg"
         style={{ "--nova-background-opacity": 1 - backgroundTransparency / 100 } as CSSProperties}
       >
         <TitleBar
@@ -36,19 +37,25 @@ export function App() {
           isSending={isSending}
           backgroundTransparency={backgroundTransparency}
           onBackgroundTransparencyChange={setBackgroundTransparency}
+          aiSettings={aiSettings}
+          aiSettingsLoading={aiSettingsLoading}
+          aiSettingsSaving={aiSettingsSaving}
+          aiSettingsError={aiSettingsError}
+          onRefreshAISettings={() => void loadAISettings()}
+          onApplyAISettings={applyAISettings}
           onNewConversation={createNewConversation}
           onSelectConversation={selectConversation}
           onClearConversation={clearConversation}
           onDeleteConversation={deleteConversation}
         />
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="border-b border-nova-border/40 px-4 py-2">
+          <div className="border-b border-nova-border/40 bg-[#141518]/85 px-4 py-2">
             <p className="text-[11px] leading-relaxed text-nova-dim">
-              A calm workspace for future desktop actions. This build runs locally with no AI provider configured.
+              Conversations stay separate in this session. Choose Mock or Ollama in Settings.
             </p>
           </div>
           <MessageList messages={messages} />
-          <Composer key={activeConversation?.id} onSend={sendMessage} disabled={isSending} provider={activeProvider} />
+          <Composer key={activeConversation?.id} onSend={sendMessage} disabled={isSending} providerStatus={providerStatus} />
         </div>
       </div>
       {resizeZones.map(({ direction, className }) => (

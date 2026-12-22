@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AssistantStatus, ChatMessage, Conversation, ConversationContextMessage } from "@/types/chat";
 import { sendChatMessage } from "@/features/assistant/chatApi";
+import { getAISettings, updateAISettings, type AISettingsResponse, type AISettingsUpdate } from "@/features/assistant/aiSettingsApi";
 
 function createId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
@@ -14,7 +15,7 @@ function createConversation(): Conversation {
 
 function titleFromMessage(message: string): string {
   const compact = message.trim().replace(/\s+/g, " ");
-  return compact.length > 42 ? `${compact.slice(0, 41).trimEnd()}…` : compact || "New chat";
+  return compact.length > 42 ? `${compact.slice(0, 41).trimEnd()}\u2026` : compact || "New chat";
 }
 
 function retainRecentContext(context: ConversationContextMessage[]): ConversationContextMessage[] {
@@ -33,7 +34,12 @@ export function useAssistantChat() {
   const [conversations, setConversations] = useState<Conversation[]>([initialConversation]);
   const [activeConversationId, setActiveConversationId] = useState(initialConversation.id);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
-  const [activeProvider, setActiveProvider] = useState<"mock" | "ollama">("mock");
+  const [lastProvider, setLastProvider] = useState<"mock" | "ollama">("mock");
+  const [aiSettings, setAiSettings] = useState<AISettingsResponse | null>(null);
+  const [aiSettingsLoading, setAiSettingsLoading] = useState(false);
+  const [aiSettingsSaving, setAiSettingsSaving] = useState(false);
+  const [aiSettingsError, setAiSettingsError] = useState<string | null>(null);
+  const settingsLoadSequence = useRef(0);
   const pendingRef = useRef(new Set<string>());
 
   const activeConversation = conversations.find((item) => item.id === activeConversationId) ?? conversations[0];
@@ -43,6 +49,43 @@ export function useAssistantChat() {
     () => [...conversations].sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id)),
     [conversations],
   );
+
+  const loadAISettings = useCallback(async () => {
+    const sequence = ++settingsLoadSequence.current;
+    setAiSettingsLoading(true);
+    setAiSettingsError(null);
+    try {
+      const response = await getAISettings();
+      if (sequence === settingsLoadSequence.current) setAiSettings(response);
+    } catch (error) {
+      if (sequence === settingsLoadSequence.current) {
+        setAiSettingsError(error instanceof Error ? error.message : "Could not load AI settings.");
+      }
+    } finally {
+      if (sequence === settingsLoadSequence.current) setAiSettingsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAISettings();
+  }, [loadAISettings]);
+
+  const applyAISettings = useCallback(async (settings: AISettingsUpdate): Promise<boolean> => {
+    settingsLoadSequence.current += 1;
+    setAiSettingsLoading(false);
+    setAiSettingsSaving(true);
+    setAiSettingsError(null);
+    try {
+      const response = await updateAISettings(settings);
+      setAiSettings(response);
+      return true;
+    } catch (error) {
+      setAiSettingsError(error instanceof Error ? error.message : "Could not apply AI settings.");
+      return false;
+    } finally {
+      setAiSettingsSaving(false);
+    }
+  }, []);
 
   const createNewConversation = useCallback(() => {
     const conversation = createConversation();
@@ -98,7 +141,7 @@ export function useAssistantChat() {
 
     try {
       const response = await sendChatMessage({ message: text, history: historySnapshot });
-      setActiveProvider(response.provider);
+      setLastProvider(response.provider);
       const assistantMessage: ChatMessage = {
         id: createId(), role: "assistant", content: response.reply, createdAt: Date.now(), kind: "local",
       };
@@ -129,6 +172,18 @@ export function useAssistantChat() {
     }
   }, [activeConversationId, conversations]);
 
+  const providerStatus = aiSettings
+    ? aiSettings.active.provider === "mock"
+      ? "Mock provider \u00b7 Local testing"
+      : aiSettings.ollama.available
+        ? `Ollama \u00b7 ${aiSettings.active.model ?? "model not selected"}`
+        : "Ollama offline"
+    : aiSettingsLoading
+      ? "Checking AI provider\u2026"
+      : aiSettingsError
+        ? "AI provider status unavailable"
+        : lastProvider === "ollama" ? "Ollama \u00b7 status unknown" : "Mock provider \u00b7 Local testing";
+
   return {
     conversations: orderedConversations,
     activeConversation,
@@ -136,7 +191,13 @@ export function useAssistantChat() {
     messages: activeConversation?.messages ?? [],
     status,
     isSending,
-    activeProvider,
+    providerStatus,
+    aiSettings,
+    aiSettingsLoading,
+    aiSettingsSaving,
+    aiSettingsError,
+    loadAISettings,
+    applyAISettings,
     createNewConversation,
     selectConversation,
     clearConversation,

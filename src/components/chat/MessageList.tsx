@@ -8,17 +8,19 @@ interface MessageListProps {
 
 function EmptyState() {
   return (
-    <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-nova-border/80 bg-white/[0.03] text-sm font-semibold tracking-[0.12em] text-nova-accent">
-        N
+    <div className="flex h-full items-center justify-center px-8 text-center">
+      <div className="rounded-xl bg-[#141518]/85 px-5 py-4">
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-nova-border/80 bg-white/[0.03] text-sm font-semibold tracking-[0.12em] text-nova-accent">
+          N
+        </div>
+        <p className="text-[14px] font-medium text-nova-text">Hello. I'm NOVA.</p>
+        <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-nova-muted">
+          What would you like to talk about?
+        </p>
+        <p className="mt-5 text-[10px] tracking-wide text-nova-dim">
+          Start a conversation
+        </p>
       </div>
-      <p className="text-[14px] font-medium text-nova-text">Hello. I'm NOVA.</p>
-      <p className="mt-2 max-w-[240px] text-[12px] leading-relaxed text-nova-muted">
-        What would you like me to do?
-      </p>
-      <p className="mt-5 text-[10px] tracking-wide text-nova-dim">
-        Stage 1 foundation · Local mode only
-      </p>
     </div>
   );
 }

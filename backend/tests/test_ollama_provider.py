@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import json
 import threading
 import unittest
@@ -68,18 +68,34 @@ class OllamaProviderTests(unittest.TestCase):
         result = asyncio.run(self.provider().generate(messages))
         self.assertEqual(result, "Generated locally.")
         self.assertEqual(OllamaHandler.captured_path, "/api/chat")
-        self.assertEqual(OllamaHandler.captured_request, {
-            "model": "qwen3:1.7b",
-            "messages": [
-                {"role": "user", "content": "My name is Shukrullo."},
-                {"role": "assistant", "content": "Nice to meet you, Shukrullo."},
-                {"role": "user", "content": "What is my name?"},
-            ],
-            "stream": False,
-            "options": {"num_ctx": 4096},
-            "keep_alive": "5m",
-        })
+        captured = OllamaHandler.captured_request
+        self.assertEqual(captured["model"], "qwen3:1.7b")
+        sent_messages = captured["messages"]
+        self.assertEqual(sent_messages[0]["role"], "system")
+        self.assertIn("Your permanent name is NOVA", sent_messages[0]["content"])
+        self.assertEqual(sent_messages[1:3], [
+            {"role": "user", "content": "My name is Shukrullo."},
+            {"role": "assistant", "content": "Nice to meet you, Shukrullo."},
+        ])
+        self.assertIn("respond in English", sent_messages[3]["content"])
+        self.assertEqual(sent_messages[4], {"role": "user", "content": "What is my name?"})
+        self.assertEqual(captured["stream"], False)
+        self.assertEqual(captured["options"], {"num_ctx": 4096})
+        self.assertEqual(captured["keep_alive"], "5m")
 
+    def test_cyrillic_transliteration_of_nova_is_normalized(self) -> None:
+        OllamaHandler.response_body = json.dumps({"message": {"content": "Меня зовут НОВА."}}, ensure_ascii=False).encode("utf-8")
+        result = asyncio.run(self.provider().generate([ConversationMessage("user", "What is your name?")]))
+        self.assertEqual(result, "Меня зовут NOVA.")
+    def test_generation_options_are_omitted_by_default_and_use_documented_fields(self) -> None:
+        configured = OllamaProvider(self.base_url, "qwen3:1.7b", 1, temperature=0.3, max_output_tokens=512)
+        asyncio.run(configured.generate([ConversationMessage("user", "hello")]))
+        self.assertEqual(OllamaHandler.captured_request["options"], {
+            "num_ctx": 4096,
+            "temperature": 0.3,
+            "num_predict": 512,
+        })
+        self.assertEqual(self.provider()._generate_sync.__name__, "_generate_sync")
     def test_empty_and_malformed_responses_fail(self) -> None:
         OllamaHandler.response_body = b'{"message":{"content":"  "}}'
         with self.assertRaisesRegex(ProviderError, "empty or invalid"):
